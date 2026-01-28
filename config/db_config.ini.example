@@ -1,0 +1,15 @@
+[database]
+host = localhost
+port = 5432
+database = osr_game
+user = osr_app
+password = YOUR_PASSWORD_HERE
+
+[security]
+ssl_mode = prefer
+connect_timeout = 10
+max_connections = 20
+
+[backup]
+backup_dir = ./backups
+retention_days = 30

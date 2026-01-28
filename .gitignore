@@ -1,0 +1,48 @@
+# Database configuration (CONTAINS PASSWORDS!)
+config/db_config.ini
+*.ini
+# Backups
+backups/*
+!backups/.gitkeep
+*.sql
+*.sql.gz
+
+# Build artifacts
+build/*
+!build/.gitkeep
+bin/*
+!bin/.gitkeep
+*.o
+*.a
+*.so
+*.dylib
+osr_server
+
+# Logs
+logs/*
+!logs/.gitkeep
+*.log
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+
+# Credentials and secrets
+*.key
+*.pem
+*.crt
+secrets/
+.env
+.env.local
