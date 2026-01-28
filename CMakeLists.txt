@@ -18,22 +18,23 @@ include_directories(
     ${PostgreSQL_INCLUDE_DIRS}
     ${OPENSSL_INCLUDE_DIR}
     ${PQXX_INCLUDE_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
 # Source files
 set(SOURCES
-    src/core/server.cpp
-    # Add more source files here as you create them
+    main.cpp
+    server.cpp
+    # Add more source files here
 )
 
 set(HEADERS
-    src/core/server.h
-    src/database/database.h
-    src/auth/user_auth.h
+    server.h
+    database.h
+    user_auth.h
     # Add more header files here
 )
+
 # Create executable
 add_executable(osr_server ${SOURCES} ${HEADERS})
 
@@ -51,7 +52,6 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         -Wall
         -Wextra
         -Wpedantic
-        -Werror
     )
 endif()
 

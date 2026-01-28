@@ -1,0 +1,43 @@
+server learning topics
+Critical Priority (Do These First):
+
+//DONE Linux Fundamentals (Part 1, 2, 3) - Foundation for server management
+Hardening Basics Part 1 & 2 - Essential server hardening
+OWASP Top 10 - Even though it's TCP, if you have any web components (login, store, API)
+Authentication Bypass - Critical since gacha games have accounts/inventory
+Injection - Prevent SQL/command injection in game logic
+
+Game Server Specific:
+
+Network Services - Understanding TCP services
+Nmap - See what ports/services are exposed on your server
+Wireshark - Analyze TCP traffic, detect anomalies
+iptables - Firewall rules to restrict access
+Burp Suite - Intercept and analyze TCP requests (works beyond just HTTP)
+
+Anti-Cheat & Security:
+
+Linux PrivEsc - Prevent attackers from gaining server control
+Encryption - Crypto 101 - Encrypt player data and communications
+Hashing - Crypto 101 - Secure password storage
+Hydra - Brute force attacks (defend against account takeovers)
+
+For Gacha Game Protection:
+
+SQL Injection - If you're storing player inventory/currency in DB
+Rate Limiting - Prevent spam/abuse (not a specific room, but covered in web security)
+Active Reconnaissance - What info leaks about your server
+
+Advanced (After Basics):
+
+Buffer Overflow - Relevant for TCP packet handling
+Metasploit - Know common exploit frameworks
+Splunk - Log monitoring for detecting cheaters/attackers
+
+Key Security Concerns for Your Game:
+
+Input validation - Prevent packet manipulation (item duplication, currency hacks)
+Rate limiting - Stop automated bots from farming
+Session management - Prevent session hijacking
+Database security - Protect player data and gacha rates
+DDoS protection - Keep server available

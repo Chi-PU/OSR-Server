@@ -47,7 +47,7 @@ echo "✓ Database and user created"
 
 echo ""
 echo "Step 2: Running schema creation..."
-sudo -u postgres psql -d $DB_NAME -f osr_database_schema.sql
+sudo -u postgres psql -d $DB_NAME -f sql/osr_database_schema.sql
 
 echo "✓ Schema created"
 
@@ -70,7 +70,8 @@ echo ""
 echo "Step 4: Configuring PostgreSQL security..."
 
 # Backup original pg_hba.conf
-sudo cp /etc/postgresql/*/main/pg_hba.conf /etc/postgresql/*/main/pg_hba.conf.backup
+PG_VERSION=$(ls /etc/postgresql/ | head -n1)
+sudo cp /etc/postgresql/$PG_VERSION/main/pg_hba.conf /etc/postgresql/$PG_VERSION/main/pg_hba.conf.backup
 
 # Configure PostgreSQL to use password authentication
 sudo -u postgres bash <<'EOF'

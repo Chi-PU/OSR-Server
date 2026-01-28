@@ -1,48 +1,34 @@
-# Database configuration (CONTAINS PASSWORDS!)
-config/db_config.ini
-*.ini
-# Backups
-backups/*
-!backups/.gitkeep
-*.sql
-*.sql.gz
+# Database credentials
+db_config.ini
 
-# Build artifacts
-build/*
-!build/.gitkeep
-bin/*
-!bin/.gitkeep
+# Backups
+backups/*.sql.gz
+
+# Build files
+build/
+osr_server
 *.o
 *.a
 *.so
-*.dylib
-osr_server
 
-# Logs
-logs/*
-!logs/.gitkeep
-*.log
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
 
-# IDE files
+# IDE
 .vscode/
 .idea/
 *.swp
-*.swo
-*~
 
-# OS files
+# OS
 .DS_Store
-Thumbs.db
 
-# Temporary files
+# Logs
+*.log
+
+# Temp
 *.tmp
-*.temp
 *.bak
-
-# Credentials and secrets
-*.key
-*.pem
-*.crt
-secrets/
-.env
-.env.local
+*:Zone.Identifier
