@@ -18,17 +18,20 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 -- ============================================
 CREATE TABLE Users (
     UserID SERIAL PRIMARY KEY,
+    UUID UUID NOT NULL DEFAULT uuid_generate_v4(),
     Password VARCHAR(255) NOT NULL, -- Store bcrypt/argon2 hash
     Name VARCHAR(100) NOT NULL,
     Country VARCHAR(100),
     CreateTime TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     Server VARCHAR(50),
     Salt VARCHAR(64) NOT NULL, -- Custom salt for additional security layer
-    CONSTRAINT unique_username UNIQUE (Name)
+    CONSTRAINT unique_username UNIQUE (Name),
+    CONSTRAINT unique_uuid UNIQUE (UUID)
 );
 
 -- Index for faster login lookups
 CREATE INDEX idx_users_name ON Users(Name);
+CREATE INDEX idx_users_uuid ON Users(UUID);
 CREATE INDEX idx_users_country ON Users(Country);
 
 -- ============================================
@@ -201,7 +204,7 @@ ALTER TABLE Battles ADD CONSTRAINT fk_battle_buff FOREIGN KEY (BuffID) REFERENCE
 
 -- Public user view (no sensitive data)
 CREATE VIEW PublicUsers AS
-SELECT UserID, Name, Country, CreateTime, Server
+SELECT UserID, UUID, Name, Country, CreateTime, Server
 FROM Users;
 
 -- User inventory summary

@@ -1,6 +1,8 @@
 #include "server.h"
 #include "database.h"
 #include "user_auth.h"
+#include "network.h"
+#include "message_handler.h"
 #include <thread>
 #include <chrono>
 #include <iostream>
@@ -11,6 +13,8 @@ class Server::Impl {
 private:
     std::unique_ptr<OSR::Database> db_;
     std::unique_ptr<OSR::UserAuth> auth_;
+    std::unique_ptr<MessageHandler> handler_;
+    std::unique_ptr<NetworkServer> network_;
     bool running_;
     
 public:
@@ -38,7 +42,12 @@ public:
             auto result = db_->executeQuery("SELECT COUNT(*) as user_count FROM Users");
             int userCount = result[0]["user_count"].as<int>();
             std::cout << "✓ Database operational (" << userCount << " users registered)" << std::endl;
-            
+
+            // Initialize message handler and network server
+            handler_ = std::make_unique<MessageHandler>(db_.get(), auth_.get());
+            network_ = std::make_unique<NetworkServer>(9000, *handler_);
+            std::cout << "✓ Network server initialized on port 9000" << std::endl;
+
         } catch (const std::exception& e) {
             std::cerr << "✗ Initialization failed: " << e.what() << std::endl;
             throw;
@@ -55,28 +64,23 @@ public:
         std::cout << "OSR Game Server Started" << std::endl;
         std::cout << "==================================" << std::endl;
         
-        // Example: Demonstrate user registration and login
-        demonstrateAuth();
-        
-        std::cout << "\nServer is running..." << std::endl;
+                        
+        std::cout << "\nServer is running on port 9000..." << std::endl;
         std::cout << "Press Ctrl+C to stop" << std::endl;
-        
-        // Main server loop would go here
-        // This is where you'd handle client connections, game logic, etc.
-        while (running_) {
-            // Handle client requests
-            // Process game events
-            // Update game state
-            
-            // For now, just a placeholder
-            std::this_thread::sleep_for(std::chrono::seconds(1));
-        }
+
+        // Run the async network server (blocks until stopped)
+        network_->run(2);
     }
     
     void stop() {
         std::cout << "\nShutting down server..." << std::endl;
         running_ = false;
-        
+
+        if (network_) {
+            network_->stop();
+            std::cout << "✓ Network server stopped" << std::endl;
+        }
+
         if (db_) {
             db_->close();
             std::cout << "✓ Database connection closed" << std::endl;
@@ -85,49 +89,7 @@ public:
         std::cout << "✓ Server stopped" << std::endl;
     }
     
-    void demonstrateAuth() {
-        std::cout << "\n--- Authentication Demo ---" << std::endl;
         
-        try {
-            // Try to register a test user
-            std::string testUser = "test_player_" + std::to_string(time(nullptr));
-            std::string testPass = "SecurePass123!";
-            
-            std::cout << "Registering user: " << testUser << std::endl;
-            int userId = auth_->registerUser(testUser, testPass, "US", "main");
-            std::cout << "✓ User registered with ID: " << userId << std::endl;
-            
-            // Try to login
-            std::cout << "Attempting login..." << std::endl;
-            int authId = auth_->authenticateUser(testUser, testPass);
-            
-            if (authId == userId) {
-                std::cout << "✓ Login successful!" << std::endl;
-                
-                // Get user info
-                auto userInfo = auth_->getUserInfo(authId);
-                std::cout << "  Name: " << userInfo.name << std::endl;
-                std::cout << "  Country: " << userInfo.country << std::endl;
-                std::cout << "  Server: " << userInfo.server << std::endl;
-                std::cout << "  Created: " << userInfo.createTime << std::endl;
-            } else {
-                std::cout << "✗ Login failed" << std::endl;
-            }
-            
-            // Try wrong password
-            std::cout << "Testing wrong password..." << std::endl;
-            int wrongAuth = auth_->authenticateUser(testUser, "WrongPassword");
-            if (wrongAuth == -1) {
-                std::cout << "✓ Wrong password correctly rejected" << std::endl;
-            }
-            
-        } catch (const std::exception& e) {
-            std::cerr << "Demo error: " << e.what() << std::endl;
-        }
-        
-        std::cout << "--- End Demo ---\n" << std::endl;
-    }
-    
     OSR::Database* getDatabase() {
         return db_.get();
     }
@@ -150,4 +112,8 @@ Server::~Server() {
 
 void Server::start() {
     pImpl->start();
+}
+
+void Server::stop() {
+    pImpl->stop();
 }

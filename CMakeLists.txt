@@ -8,41 +8,53 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Find required packages
 find_package(PostgreSQL REQUIRED)
 find_package(OpenSSL REQUIRED)
+find_package(Protobuf REQUIRED)
 
 # Find libpqxx (C++ PostgreSQL library)
 find_library(PQXX_LIB pqxx REQUIRED)
 find_path(PQXX_INCLUDE_DIR pqxx/pqxx REQUIRED)
+
+# Generate protobuf sources
+protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS proto/osr_messages.proto)
 
 # Include directories
 include_directories(
     ${PostgreSQL_INCLUDE_DIRS}
     ${OPENSSL_INCLUDE_DIR}
     ${PQXX_INCLUDE_DIR}
+    ${Protobuf_INCLUDE_DIRS}
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_BINARY_DIR}
 )
 
 # Source files
 set(SOURCES
     main.cpp
     server.cpp
-    # Add more source files here
+    ${PROTO_SRCS}
 )
 
 set(HEADERS
     server.h
     database.h
     user_auth.h
-    # Add more header files here
+    network.h
+    message_handler.h
+    ${PROTO_HDRS}
 )
 
 # Create executable
 add_executable(osr_server ${SOURCES} ${HEADERS})
+
+# Asio standalone (header-only, no Boost)
+target_compile_definitions(osr_server PRIVATE ASIO_STANDALONE)
 
 # Link libraries
 target_link_libraries(osr_server
     ${PostgreSQL_LIBRARIES}
     ${OPENSSL_LIBRARIES}
     ${PQXX_LIB}
+    ${Protobuf_LIBRARIES}
     pthread
 )
 

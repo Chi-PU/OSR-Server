@@ -7,6 +7,7 @@ public:
     Server();
     ~Server();
     void start();
+    void stop();
 
 private:
     // Forward declaration for PIMPL idiom (implementation hiding)

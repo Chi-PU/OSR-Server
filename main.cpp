@@ -9,8 +9,9 @@ std::unique_ptr<Server> g_server;
 // Signal handler for graceful shutdown
 void signalHandler(int signal) {
     std::cout << "\nReceived signal " << signal << ", shutting down..." << std::endl;
-    // Server destructor will handle cleanup
-    exit(0);
+    if (g_server) {
+        g_server->stop();
+    }
 }
 
 int main(int argc, char* argv[]) {
