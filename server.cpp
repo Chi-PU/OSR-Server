@@ -73,11 +73,12 @@ public:
     }
     
     void stop() {
+        if (!running_) return;
         std::cout << "\nShutting down server..." << std::endl;
         running_ = false;
 
         if (network_) {
-            network_->stop();
+            network_->get_io_context().stop();
             std::cout << "✓ Network server stopped" << std::endl;
         }
 
@@ -86,7 +87,6 @@ public:
             std::cout << "✓ Database connection closed" << std::endl;
         }
         
-        std::cout << "✓ Server stopped" << std::endl;
     }
     
         
