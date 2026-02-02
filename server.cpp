@@ -45,8 +45,9 @@ public:
 
             // Initialize message handler and network server
             handler_ = std::make_unique<MessageHandler>(db_.get(), auth_.get());
-            network_ = std::make_unique<NetworkServer>(9000, *handler_);
-            std::cout << "✓ Network server initialized on port 9000" << std::endl;
+            network_ = std::make_unique<NetworkServer>(9000, *handler_,
+                "certs/server.crt", "certs/server.key");
+            std::cout << "✓ Network server initialized on port 9000 (TLS)" << std::endl;
 
         } catch (const std::exception& e) {
             std::cerr << "✗ Initialization failed: " << e.what() << std::endl;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <asio.hpp>
+#include <asio/ssl.hpp>
 #include <memory>
 #include <vector>
 #include <thread>
@@ -14,25 +15,38 @@ using asio::ip::tcp;
 
 class Session : public std::enable_shared_from_this<Session> {
 private:
-    tcp::socket socket_;
+    asio::ssl::stream<tcp::socket> ssl_stream_;
     MessageHandler& handler_;
     uint8_t header_buf_[4];
     std::vector<uint8_t> body_buf_;
+    bool authenticated_ = false;
+    int user_id_ = -1;
 
 public:
-    Session(tcp::socket socket, MessageHandler& handler)
-        : socket_(std::move(socket)), handler_(handler) {}
+    Session(tcp::socket socket, asio::ssl::context& ssl_ctx, MessageHandler& handler)
+        : ssl_stream_(std::move(socket), ssl_ctx), handler_(handler) {}
 
     void start() {
         std::cout << "[Session] Client connected: "
-                  << socket_.remote_endpoint() << std::endl;
-        async_read_header();
+                  << ssl_stream_.lowest_layer().remote_endpoint() << std::endl;
+
+        auto self = shared_from_this();
+        ssl_stream_.async_handshake(asio::ssl::stream_base::server,
+            [this, self](std::error_code ec) {
+                if (ec) {
+                    std::cerr << "[Session] TLS handshake failed: "
+                              << ec.message() << std::endl;
+                    return;
+                }
+                std::cout << "[Session] TLS handshake completed" << std::endl;
+                async_read_header();
+            });
     }
 
 private:
     void async_read_header() {
         auto self = shared_from_this();
-        asio::async_read(socket_, asio::buffer(header_buf_, 4),
+        asio::async_read(ssl_stream_, asio::buffer(header_buf_, 4),
             [this, self](std::error_code ec, std::size_t /*length*/) {
                 if (ec) {
                     if (ec != asio::error::eof) {
@@ -59,7 +73,7 @@ private:
 
     void async_read_body(uint32_t body_len) {
         auto self = shared_from_this();
-        asio::async_read(socket_, asio::buffer(body_buf_.data(), body_len),
+        asio::async_read(ssl_stream_, asio::buffer(body_buf_.data(), body_len),
             [this, self](std::error_code ec, std::size_t /*length*/) {
                 if (ec) {
                     std::cerr << "[Session] Body read error: "
@@ -83,10 +97,43 @@ private:
         }
 
         osr::ServerResponse resp;
+
+        // Handle token authentication
+        if (msg.type() == osr::TOKEN_AUTH) {
+            int uid = -1;
+            resp = handler_.handleTokenAuth(msg.token_auth(), uid);
+            if (resp.success()) {
+                authenticated_ = true;
+                user_id_ = uid;
+                std::cout << "[Session] User authenticated via JWT: user_id="
+                          << user_id_ << std::endl;
+            }
+            send_response(resp);
+            return;
+        }
+
+        // Legacy login (still supported)
+        if (msg.type() == osr::LOGIN) {
+            resp = handler_.handleLogin(msg.login());
+            if (resp.success()) {
+                authenticated_ = true;
+                user_id_ = resp.user_id();
+                std::cout << "[Session] User authenticated via login: user_id="
+                          << user_id_ << std::endl;
+            }
+            send_response(resp);
+            return;
+        }
+
+        // All other messages require authentication
+        if (!authenticated_) {
+            resp.set_success(false);
+            resp.set_message("Not authenticated. Send TOKEN_AUTH or LOGIN first.");
+            send_response(resp);
+            return;
+        }
+
         switch (msg.type()) {
-            case osr::LOGIN:
-                resp = handler_.handleLogin(msg.login());
-                break;
             case osr::GACHA_PULL:
                 resp = handler_.handleGachaPull(msg.gacha_pull());
                 break;
@@ -118,7 +165,7 @@ private:
         std::memcpy(data->data() + 4, serialized.data(), len);
 
         auto self = shared_from_this();
-        asio::async_write(socket_, asio::buffer(*data),
+        asio::async_write(ssl_stream_, asio::buffer(*data),
             [this, self, data](std::error_code ec, std::size_t /*length*/) {
                 if (ec) {
                     std::cerr << "[Session] Write error: "
@@ -132,13 +179,22 @@ class NetworkServer {
 private:
     asio::io_context io_context_;
     tcp::acceptor acceptor_;
+    asio::ssl::context ssl_ctx_;
     MessageHandler& handler_;
     std::vector<std::thread> threads_;
 
 public:
-    NetworkServer(uint16_t port, MessageHandler& handler)
+    NetworkServer(uint16_t port, MessageHandler& handler,
+                  const std::string& cert_path = "certs/server.crt",
+                  const std::string& key_path = "certs/server.key")
         : acceptor_(io_context_, tcp::endpoint(tcp::v4(), port)),
+          ssl_ctx_(asio::ssl::context::tlsv12_server),
           handler_(handler) {
+        ssl_ctx_.use_certificate_chain_file(cert_path);
+        ssl_ctx_.use_private_key_file(key_path, asio::ssl::context::pem);
+
+        std::cout << "[Network] TLS configured (cert: " << cert_path
+                  << ", key: " << key_path << ")" << std::endl;
         std::cout << "[Network] Listening on port " << port << std::endl;
         accept_loop();
     }
@@ -154,23 +210,14 @@ public:
         }
     }
 
-    void stop() {
-        io_context_.stop();
-        for (auto& t : threads_) {
-            if (t.joinable()) {
-                t.join();
-            }
-        }
-        threads_.clear();
-        std::cout << "[Network] Server stopped" << std::endl;
-    }
+    asio::io_context& get_io_context() { return io_context_; }
 
 private:
     void accept_loop() {
         acceptor_.async_accept(
             [this](std::error_code ec, tcp::socket socket) {
                 if (!ec) {
-                    std::make_shared<Session>(std::move(socket), handler_)->start();
+                    std::make_shared<Session>(std::move(socket), ssl_ctx_, handler_)->start();
                 } else {
                     std::cerr << "[Network] Accept error: "
                               << ec.message() << std::endl;
